@@ -14,7 +14,7 @@ import {
   getCategoryCounts, 
   ensureServersExist,
   getHotServers,
-  getTopRatedServers,
+  getMostStarredUserServers,
   normalizeSearch,
   parseDateParam,
   parsePage,
@@ -96,7 +96,7 @@ function HeroCardsSkeleton() {
 }
 
 // Generate dummy servers for development testing
-function generateDummyServers(count: number, type: 'hot' | 'top'): ServerWithRatings[] {
+function generateDummyServers(count: number, type: 'hot' | 'starred'): ServerWithRatings[] {
   const serverNames = [
     'Datadog', 'Unity', 'Firecrawl', 'Serena', 'PostgreSQL', 'MongoDB', 
     'Redis', 'Elasticsearch', 'GitHub', 'Slack', 'Discord', 'Twitter',
@@ -117,18 +117,11 @@ function generateDummyServers(count: number, type: 'hot' | 'top'): ServerWithRat
   const servers: ServerWithRatings[] = []
   
   // Generate user servers (first half, newest first)
-  // Use deterministic values instead of Math.random() to prevent hydration mismatches
   const userCount = Math.ceil(count / 2)
   for (let i = 0; i < userCount; i++) {
     const nameIndex = i % serverNames.length
     const orgIndex = i % organizations.length
-    const hasRatings = type === 'top' && i < 15
-    // Use deterministic pseudo-random values based on index to prevent hydration mismatch
-    const pseudoRandom1 = ((i * 17 + 23) % 100) / 100 // Deterministic "random" between 0-1
-    const pseudoRandom2 = ((i * 31 + 47) % 100) / 100
-    const avgRating = hasRatings ? 3.5 + (pseudoRandom1 * 1.5) : 0
-    const totalRatings = hasRatings ? Math.floor(pseudoRandom2 * 50) + 5 : 0
-    
+
     servers.push({
       id: `dummy-${type}-user-${i}`,
       name: serverNames[nameIndex] + (i >= serverNames.length ? ` ${Math.floor(i / serverNames.length) + 1}` : ''),
@@ -136,11 +129,11 @@ function generateDummyServers(count: number, type: 'hot' | 'top'): ServerWithRat
       description: `Dummy user server ${i + 1} for testing`,
       version: '1.0.0',
       repositoryUrl: `https://github.com/${organizations[orgIndex]}/${serverNames[nameIndex].toLowerCase()}`,
-      githubStars: null,
+      githubStars: type === 'starred' ? (userCount - i) ** 4 : null, // Most stars first
       packages: null,
       remotes: null,
-      avgRating: hasRatings ? avgRating : 0,
-      totalRatings,
+      avgRating: 0,
+      totalRatings: 0,
       category: ['database', 'search', 'code', 'web', 'ai', 'data', 'tools', 'other'][i % 8] as string,
       createdAt: new Date(baseDate.getTime() - i * 60000), // Newest first (decreasing time)
       syncedAt: new Date(baseDate.getTime() - i * 60000),
@@ -160,14 +153,7 @@ function generateDummyServers(count: number, type: 'hot' | 'top'): ServerWithRat
   for (let i = 0; i < officialCount; i++) {
     const nameIndex = (userCount + i) % serverNames.length
     const orgIndex = (userCount + i) % organizations.length
-    const hasRatings = type === 'top' && (userCount + i) < 15
-    // Use deterministic pseudo-random values based on index to prevent hydration mismatch
-    const index = userCount + i
-    const pseudoRandom1 = ((index * 17 + 23) % 100) / 100 // Deterministic "random" between 0-1
-    const pseudoRandom2 = ((index * 31 + 47) % 100) / 100
-    const avgRating = hasRatings ? 3.5 + (pseudoRandom1 * 1.5) : 0
-    const totalRatings = hasRatings ? Math.floor(pseudoRandom2 * 50) + 5 : 0
-    
+
     servers.push({
       id: `dummy-${type}-official-${i}`,
       name: serverNames[nameIndex] + ((userCount + i) >= serverNames.length ? ` ${Math.floor((userCount + i) / serverNames.length) + 1}` : ''),
@@ -178,8 +164,8 @@ function generateDummyServers(count: number, type: 'hot' | 'top'): ServerWithRat
       githubStars: null,
       packages: null,
       remotes: null,
-      avgRating: hasRatings ? avgRating : 0,
-      totalRatings,
+      avgRating: 0,
+      totalRatings: 0,
       category: ['database', 'search', 'code', 'web', 'ai', 'data', 'tools', 'other'][(userCount + i) % 8] as string,
       createdAt: new Date(baseDate.getTime() - (userCount + i) * 60000), // Newest first (decreasing time)
       syncedAt: new Date(baseDate.getTime() - (userCount + i) * 60000),
@@ -227,26 +213,26 @@ async function HotServers({ submitServerHref }: { submitServerHref: string }) {
   )
 }
 
-// Streamed component for top rated servers
-async function TopRatedServers() {
+// Streamed component for the user servers with the most GitHub stars
+async function MostStarredServers() {
   // In development, use dummy data to test column filling
   const isDevelopment = process.env.NODE_ENV === 'development'
-  const topRatedServers = isDevelopment
-    ? generateDummyServers(8, 'top')
-    : await getTopRatedServers(8)
+  const starredServers = isDevelopment
+    ? generateDummyServers(16, 'starred').filter((server) => server.source === 'user')
+    : await getMostStarredUserServers(8)
   
-  if (topRatedServers.length === 0) {
+  if (starredServers.length === 0) {
     return (
       <p className="p-4 text-sm text-muted-foreground text-center">
-        No rated servers yet
+        No starred servers yet
       </p>
     )
   }
   
   return (
     <div className="flex flex-col divide-y divide-border/30">
-      {topRatedServers.map((server) => (
-        <HeroServerCard key={server.id} server={server} />
+      {starredServers.map((server) => (
+        <HeroServerCard key={server.id} server={server} metric="stars" />
       ))}
     </div>
   )
@@ -481,10 +467,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
         {/* Right: Server columns - Stream in after initial paint */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Hot servers */}
+          {/* Recently added */}
           <div className="flex flex-col">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Hot
+              Recently Added
             </h3>
             <Card className="flex-1 border-border/50 bg-card/50 backdrop-blur-sm">
               <CardContent className="p-2">
@@ -495,15 +481,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </Card>
           </div>
 
-          {/* Top Picks */}
+          {/* Most starred user servers */}
           <div className="flex flex-col">
             <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Top Picks
+              Most Starred{' '}
+              <span className="font-normal normal-case tracking-normal">on GitHub</span>
             </h3>
             <Card className="flex-1 border-border/50 bg-card/50 backdrop-blur-sm">
               <CardContent className="p-2">
                 <Suspense fallback={<HeroCardsSkeleton />}>
-                  <TopRatedServers />
+                  <MostStarredServers />
                 </Suspense>
               </CardContent>
             </Card>

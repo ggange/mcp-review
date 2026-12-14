@@ -1,13 +1,17 @@
 "use client"
 
 import Link from 'next/link'
+import { SiGithub } from '@icons-pack/react-simple-icons'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { ServerIcon } from '@/components/server/server-icon'
+import { formatStars } from '@/lib/utils'
 import type { ServerWithRatings } from '@/types'
 
 interface HeroServerCardProps {
   server: ServerWithRatings
+  /** What to show on the right: the community rating or the GitHub star count */
+  metric?: 'rating' | 'stars'
 }
 
 function StarIcon({ className }: { className?: string }) {
@@ -22,7 +26,7 @@ function StarIcon({ className }: { className?: string }) {
   )
 }
 
-export function HeroServerCard({ server }: HeroServerCardProps) {
+export function HeroServerCard({ server, metric = 'rating' }: HeroServerCardProps) {
   const hasRatings = server.totalRatings > 0
   const avgRating = hasRatings ? server.avgRating : 0
 
@@ -58,7 +62,7 @@ export function HeroServerCard({ server }: HeroServerCardProps) {
         </p>
       </div>
 
-      {/* Rating and Badge */}
+      {/* Badge and metric */}
       <div className="flex items-center gap-2 shrink-0">
         {server.source === 'official' && (
           <Tooltip>
@@ -84,7 +88,18 @@ export function HeroServerCard({ server }: HeroServerCardProps) {
             </TooltipContent>
           </Tooltip>
         )}
-        {hasRatings ? (
+        {metric === 'stars' ? (
+          server.githubStars != null && (
+            <span
+              className="flex items-center gap-1 text-xs font-medium text-muted-foreground"
+              title={`${server.githubStars.toLocaleString('en-US')} ${server.githubStars === 1 ? 'star' : 'stars'} on GitHub`}
+            >
+              <SiGithub className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatStars(server.githubStars)}
+              <span className="sr-only"> {server.githubStars === 1 ? 'star' : 'stars'} on GitHub</span>
+            </span>
+          )
+        ) : hasRatings ? (
           <div className="flex items-center gap-1">
             <StarIcon className="h-3.5 w-3.5 text-amber-400" />
             <span className="text-xs font-medium text-muted-foreground">{avgRating.toFixed(1)}</span>
