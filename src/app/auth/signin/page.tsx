@@ -5,7 +5,7 @@ import { SignInForm } from '@/components/signin-form'
 const hasGitHub = !!(process.env.GITHUB_ID && process.env.GITHUB_SECRET)
 
 export const metadata: Metadata = {
-  title: 'Sign In - MCP Review',
+  title: 'Sign In',
   description: 'Sign in to MCP Review to upload, rate, and review Model Context Protocol servers',
   robots: {
     index: false,

@@ -39,6 +39,16 @@ export const metadata: Metadata = {
     description: 'Find the best MCP servers for your AI workflows. Community-driven ratings and reviews from developers. Free to use, open-source, and transparent.',
     url: baseUrl,
     type: 'website',
+    // This object replaces the layout's openGraph, so its image must be repeated here
+    siteName: 'MCP Review',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'MCP Review - Open Source MCP Server Directory for AI Developers',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',

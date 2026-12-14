@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import BadgesPage from '../page'
+import BadgesPage, { generateMetadata } from '../page'
 import { ServerBadgeResults } from '@/components/server/server-badge-results'
 import { queryServers } from '@/lib/server-queries'
 
@@ -59,5 +59,24 @@ describe('/badges page', () => {
       'href',
       '/auth/signin?callbackUrl=' + encodeURIComponent('/dashboard?upload=true')
     )
+  })
+})
+
+describe('/badges metadata', () => {
+  it('has a title the layout template does not duplicate, and complete share tags', async () => {
+    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) })
+
+    expect(metadata.title).toBe('README Rating Badges for MCP Servers')
+    expect(metadata.title).not.toMatch(/MCP Review$/)
+    expect(metadata.openGraph?.images).toEqual([expect.objectContaining({ url: expect.stringContaining('/og?type=badges') })])
+    expect(metadata.twitter?.title).toBe('README Rating Badges for MCP Servers')
+    expect(metadata.robots).toBeUndefined()
+  })
+
+  it('keeps search result pages out of the index but follows their links', async () => {
+    const metadata = await generateMetadata({ searchParams: Promise.resolve({ q: 'github' }) })
+
+    expect(metadata.robots).toEqual({ index: false, follow: true })
+    expect(metadata.alternates?.canonical).toMatch(/\/badges$/)
   })
 })

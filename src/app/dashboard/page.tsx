@@ -14,7 +14,7 @@ import type { ServerWithRatings } from '@/types'
 import type { Prisma } from '@prisma/client'
 
 export const metadata: Metadata = {
-  title: 'Dashboard - MCP Review',
+  title: 'Dashboard',
   description: 'Manage your MCP servers and ratings',
   robots: {
     index: false,

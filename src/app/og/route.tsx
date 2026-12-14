@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
+import { BADGE_EXAMPLES } from '@/lib/badge-examples'
 
 export const runtime = 'edge'
 
@@ -8,6 +9,89 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type') || 'default'
     const serverId = searchParams.get('serverId')
+
+    // /badges share image: the README badge, redrawn at large size. The SVG badge
+    // can't be embedded as-is: the image renderer drops SVG <text> (no fonts).
+    if (type === 'badges') {
+      const { totalRatings } = BADGE_EXAMPLES[0].data
+      const avgRating = BADGE_EXAMPLES[0].data.avgRating ?? 0
+      const starPath = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'
+      const stars = Array.from({ length: 5 }, (_, i) => Math.min(Math.max(avgRating - i, 0), 1))
+
+      return new ImageResponse(
+        (
+          <div
+            style={{
+              height: '100%',
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'linear-gradient(135deg, #7c3aed 0%, #d946ef 100%)',
+              fontFamily: 'system-ui, -apple-system, sans-serif',
+            }}
+          >
+            <div style={{ fontSize: 64, fontWeight: 700, color: 'white', marginBottom: 16 }}>
+              Show your rating in your README
+            </div>
+            <div style={{ fontSize: 30, color: 'rgba(255, 255, 255, 0.9)', marginBottom: 56 }}>
+              Live community rating badges for MCP servers
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                height: 88,
+                borderRadius: 14,
+                overflow: 'hidden',
+                boxShadow: '0 20px 50px rgba(0, 0, 0, 0.3)',
+                fontSize: 40,
+                color: 'white',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 18, padding: '0 28px', background: '#555' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 56,
+                    height: 56,
+                    borderRadius: 12,
+                    background: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%)',
+                    fontSize: 36,
+                    fontWeight: 700,
+                  }}
+                >
+                  M
+                </div>
+                MCP Review
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24, padding: '0 28px', background: '#7c3aed' }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {stars.map((fill, i) => (
+                    <svg key={i} width={44} height={44} viewBox="0 0 24 24">
+                      <defs>
+                        <linearGradient id={`star-${i}`} x1="0" x2="1" y1="0" y2="0">
+                          <stop offset={fill} stopColor="#fde047" />
+                          <stop offset={fill} stopColor="rgba(255, 255, 255, 0.35)" />
+                        </linearGradient>
+                      </defs>
+                      <path d={starPath} fill={`url(#star-${i})`} />
+                    </svg>
+                  ))}
+                </div>
+                {`${avgRating.toFixed(1)} · ${totalRatings} reviews`}
+              </div>
+            </div>
+            <div style={{ fontSize: 28, color: 'rgba(255, 255, 255, 0.85)', marginTop: 56 }}>
+              mcpreview.dev/badges
+            </div>
+          </div>
+        ),
+        { width: 1200, height: 630 }
+      )
+    }
 
     // Default OG image
     if (type === 'default' || !serverId) {
