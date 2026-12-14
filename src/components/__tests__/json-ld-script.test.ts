@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { serializeJsonLd } from '../json-ld-script'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { JsonLdScript, serializeJsonLd } from '../json-ld-script'
 
 describe('serializeJsonLd', () => {
   it('escapes "<" so user text cannot close the script tag', () => {
@@ -15,5 +17,11 @@ describe('serializeJsonLd', () => {
     const data = { name: 'a < b', nested: { text: '<b>bold</b>' } }
 
     expect(JSON.parse(serializeJsonLd(data))).toEqual(data)
+  })
+
+  it('renders the data in the server HTML, not in a deferred script', () => {
+    const html = renderToStaticMarkup(createElement(JsonLdScript, { data: { '@type': 'Thing' }, id: 'thing' }))
+
+    expect(html).toBe('<script id="thing" type="application/ld+json">{"@type":"Thing"}</script>')
   })
 })

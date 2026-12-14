@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: UserProfilePageProps): Promis
 
   if (!user) {
     return {
-      title: 'User Not Found - MCP Review',
+      title: 'User Not Found',
       description: 'The requested user profile could not be found',
       robots: {
         index: false,
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: UserProfilePageProps): Promis
   const userUrl = `${baseUrl}/users/${id}`
 
   return {
-    title: `${userName} - MCP Review`,
+    title: userName,
     description: `View ${userName}'s profile and ratings on MCP Review. See their reviews and ratings of Model Context Protocol servers.`,
     openGraph: {
       title: `${userName} - MCP Review`,

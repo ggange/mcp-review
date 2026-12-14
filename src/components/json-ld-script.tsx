@@ -1,5 +1,3 @@
-import Script from 'next/script'
-
 interface JsonLdScriptProps {
   data: object
   id?: string
@@ -14,15 +12,15 @@ export function serializeJsonLd(data: object): string {
 }
 
 /**
- * JSON-LD script component that defers loading to avoid blocking FCP
- * Uses next/script with afterInteractive strategy for better performance
+ * JSON-LD structured data, rendered into the server HTML so every crawler sees
+ * it without running JavaScript. A non-executable data block, so it never
+ * blocks rendering (see node_modules/next/dist/docs/01-app/02-guides/json-ld.md).
  */
 export function JsonLdScript({ data, id }: JsonLdScriptProps) {
   return (
-    <Script
+    <script
       id={id || 'json-ld'}
       type="application/ld+json"
-      strategy="afterInteractive"
       dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   )

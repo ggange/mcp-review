@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: ServerPageProps): Promise<Met
 
   if (!server) {
     return {
-      title: 'Server Not Found - MCP Review',
+      title: 'Server Not Found',
       description: 'The requested MCP server could not be found',
       robots: {
         index: false,

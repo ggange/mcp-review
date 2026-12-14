@@ -9,22 +9,49 @@ import { ServerBadgeResults } from '@/components/server/server-badge-results'
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'https://mcpreview.dev'
 
-export const metadata: Metadata = {
-  title: 'README Rating Badges for MCP Servers - MCP Review',
-  description: 'Add a live MCP Review badge to your MCP server README. It shows your community rating and review count, and invites users to leave a review.',
-  openGraph: {
-    title: 'README Rating Badges for MCP Servers',
-    description: 'Show your MCP server\'s community rating in your README with a live, auto-updating badge.',
-    url: `${baseUrl}/badges`,
-    type: 'website',
-  },
-  alternates: {
-    canonical: `${baseUrl}/badges`,
-  },
+const SHARE_TITLE = 'README Rating Badges for MCP Servers'
+const SHARE_DESCRIPTION = 'Show your MCP server\'s community rating in your README with a live, auto-updating badge.'
+const SHARE_IMAGE = {
+  url: `${baseUrl}/og?type=badges`,
+  width: 1200,
+  height: 630,
+  alt: 'MCP Review README badge showing a community rating',
 }
 
 interface BadgesPageProps {
   searchParams: Promise<{ q?: string }>
+}
+
+export async function generateMetadata({ searchParams }: BadgesPageProps): Promise<Metadata> {
+  const { q } = await searchParams
+
+  return {
+    // The root layout's template appends " | MCP Review"
+    title: SHARE_TITLE,
+    description: 'Add a live MCP Review badge to your MCP server README. It shows your community rating and review count, and invites users to leave a review.',
+    // openGraph and twitter replace the layout's objects outright, so both are complete here
+    openGraph: {
+      type: 'website',
+      siteName: 'MCP Review',
+      title: SHARE_TITLE,
+      description: SHARE_DESCRIPTION,
+      url: `${baseUrl}/badges`,
+      images: [SHARE_IMAGE],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: SHARE_TITLE,
+      description: SHARE_DESCRIPTION,
+      creator: '@ggange',
+      site: '@ggange',
+      images: [SHARE_IMAGE.url],
+    },
+    alternates: {
+      canonical: `${baseUrl}/badges`,
+    },
+    // Search results are per-visitor lookups: keep them out of the index, but follow their links
+    ...(q !== undefined && { robots: { index: false, follow: true } }),
+  }
 }
 
 const STEPS = [
