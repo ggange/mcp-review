@@ -442,6 +442,40 @@ async function getTopRatedServersUncached(limit: number): Promise<ServerWithRati
   return servers.map(toListServer)
 }
 
+// Keeps one prolific author from filling the whole ranking
+const MOST_STARRED_PER_AUTHOR = 2
+
+/**
+ * Get the user-uploaded servers with the most GitHub stars.
+ * Official servers are left out: their star counts would crowd out the community.
+ */
+export async function getMostStarredUserServers(limit: number = 4): Promise<ServerWithRatings[]> {
+  return withServerListCache(`starred:${limit}`, () => getMostStarredUserServersUncached(limit))
+}
+
+async function getMostStarredUserServersUncached(limit: number): Promise<ServerWithRatings[]> {
+  const servers = await prisma.server.findMany({
+    where: { source: 'user', githubStars: { gt: 0 } },
+    orderBy: [
+      { githubStars: 'desc' },
+      { createdAt: 'desc' },
+    ],
+    // Fetch extra rows, since the per-author cap drops some
+    take: limit * 10,
+    select: serverListSelectFields,
+  })
+
+  const perAuthor = new Map<string, number>()
+  const ranked = servers.filter((server) => {
+    const author = server.userId ?? server.authorUsername ?? server.id
+    const count = (perAuthor.get(author) ?? 0) + 1
+    perAuthor.set(author, count)
+    return count <= MOST_STARRED_PER_AUTHOR
+  })
+
+  return ranked.slice(0, limit).map(toListServer)
+}
+
 /**
  * Get category counts for servers
  */
